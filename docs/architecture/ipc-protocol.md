@@ -31,7 +31,7 @@ auth.hello{sessionId,clientNonce,ts} ---->  check schema, version, sessionId, |n
 <------ auth.challenge{serverNonce,ts,serverProof}
 verify serverProof (constant time)
 auth.authenticate{...,clientProof} ------>  verify nonces, ts, clientProof
-<------ auth.authenticated                  AUTHENTICATED, seq tx=1 rx=1
+<------ auth.authenticated (SignedFrame s2c seq=1)   AUTHENTICATED, txSeq=1, rxSeq=1
 ```
 
 K = 32 bytes from `secretHex`.
@@ -40,7 +40,7 @@ K = 32 bytes from `secretHex`.
 - `clientProof = hex(HMAC(K, "eb-v1|cli|"+sessionId+"|"+clientNonce+"|"+serverNonce+"|"+clientAuthTimestampMs))`
 - `frameMac   = hex(HMAC(K, "eb-v1|msg|"+sessionId+"|"+clientNonce+"|"+serverNonce+"|"+direction+"|"+seq+"|"+envelopeJson))`
 
-After authentication every frame is a signed frame `{ seq, direction, envelopeJson, mac }`.
+`auth.authenticated` is sent as the **first** signed frame (`direction="s2c"`, `seq=1`) so the client cryptographically verifies server acceptance; the client's `rxSeq` advances to `2` for the first command response while `txSeq` starts at `1`. Every subsequent frame is a signed frame `{ seq, direction, envelopeJson, mac }`.
 The MAC covers the exact `envelopeJson` string, avoiding JSON canonicalization differences.
 `seq` must equal the expected next value per direction.
 
