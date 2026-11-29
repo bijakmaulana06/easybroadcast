@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/ipc-envelope.schema.json",
+  "title": "IpcEnvelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "messageId", "timestampMs", "kind", "command", "payload"],
+  "properties": {
+    "protocolVersion": { "const": "1.0" },
+    "messageId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{8,64}$" },
+    "correlationId": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{8,64}$" },
+    "timestampMs": { "type": "integer", "minimum": 1700000000000, "maximum": 9999999999999 },
+    "kind": { "enum": ["request", "response", "event"] },
+    "command": { "type": "string", "pattern": "^[a-z]+\\.[a-zA-Z0-9]+$", "maxLength": 64 },
+    "payload": { "type": "object" },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": {
+          "enum": [
+            "UNAUTHORIZED",
+            "REPLAY_DETECTED",
+            "TIMESTAMP_OUT_OF_RANGE",
+            "CONNECTION_LIMIT_EXCEEDED",
+            "INVALID_SCHEMA",
+            "COMMAND_NOT_ALLOWED",
+            "PROTOCOL_ERROR",
+            "REQUEST_TIMEOUT",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": { "type": "string", "maxLength": 512 },
+        "retryable": { "type": "boolean" }
+      }
+    }
+  },
+  "if": { "properties": { "kind": { "const": "response" } }, "required": ["kind"] },
+  "then": { "required": ["correlationId"], "properties": { "correlationId": true } }
+}

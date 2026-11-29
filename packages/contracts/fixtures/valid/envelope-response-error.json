@@ -1,0 +1,14 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg-0001-abcd",
+  "timestampMs": 1790000000000,
+  "kind": "response",
+  "command": "system.ping",
+  "payload": {},
+  "correlationId": "msg-0001-abcd",
+  "error": {
+    "code": "COMMAND_NOT_ALLOWED",
+    "message": "nope",
+    "retryable": false
+  }
+}

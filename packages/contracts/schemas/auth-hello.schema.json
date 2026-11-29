@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/auth-hello.schema.json",
+  "title": "AuthHelloPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocolVersion",
+    "clientName",
+    "clientVersion",
+    "sessionId",
+    "clientNonce",
+    "clientTimestampMs"
+  ],
+  "properties": {
+    "protocolVersion": { "const": "1.0" },
+    "clientName": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "clientVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "clientNonce": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "clientTimestampMs": { "type": "integer", "minimum": 1700000000000, "maximum": 9999999999999 }
+  }
+}

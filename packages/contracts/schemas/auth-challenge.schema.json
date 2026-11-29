@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/auth-challenge.schema.json",
+  "title": "AuthChallengePayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "sessionId", "serverNonce", "serverTimestampMs", "serverProof"],
+  "properties": {
+    "protocolVersion": { "const": "1.0" },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "serverNonce": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "serverTimestampMs": { "type": "integer", "minimum": 1700000000000, "maximum": 9999999999999 },
+    "serverProof": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

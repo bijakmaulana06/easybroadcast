@@ -1,0 +1,7 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg-0001-abcd",
+  "timestampMs": 1790000000000,
+  "kind": "request",
+  "command": "system.ping"
+}

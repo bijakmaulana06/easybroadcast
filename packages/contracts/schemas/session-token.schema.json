@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/session-token.schema.json",
+  "title": "SessionTokenFile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "sessionId", "pipeName", "secretHex", "createdAtMs"],
+  "properties": {
+    "protocolVersion": { "const": "1.0" },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "pipeName": { "type": "string", "pattern": "^\\\\\\\\\\.\\\\pipe\\\\[A-Za-z0-9._-]{1,128}$" },
+    "secretHex": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "createdAtMs": { "type": "integer", "minimum": 1700000000000, "maximum": 9999999999999 }
+  }
+}
