@@ -22,9 +22,9 @@ function Get-VsGeneratorName {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $major = (& $vswhere -latest -products * -property catalog_productLineVersion | Select-Object -First 1)
     switch ($major) {
-        '2026' { return 'Visual Studio 18 2026' }
-        '2022' { return 'Visual Studio 17 2022' }
-        default { throw "Unsupported Visual Studio product line '$major'. Supported: 2022, 2026." }
+        { $_ -in '18', '2026' } { return 'Visual Studio 18 2026' }
+        { $_ -in '17', '2022' } { return 'Visual Studio 17 2022' }
+        default { throw "Unsupported Visual Studio product line '$major'. Supported: 2022 (17), 2026 (18)." }
     }
 }
 
