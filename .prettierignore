@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+.deps
+coverage
+package-lock.json
+packages/contracts/fixtures
+*.ps1
+native

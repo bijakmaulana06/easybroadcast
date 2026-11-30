@@ -1,0 +1,12 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg-0002-abcd",
+  "timestampMs": 1790000000000,
+  "kind": "response",
+  "command": "system.ping",
+  "payload": {
+    "pong": true,
+    "serverTimeMs": 1790000000000
+  },
+  "correlationId": "msg-0001-abcd"
+}

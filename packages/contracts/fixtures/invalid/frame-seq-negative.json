@@ -1,0 +1,6 @@
+{
+  "seq": -3,
+  "direction": "c2s",
+  "envelopeJson": "{\"a\":1}",
+  "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}

@@ -1,0 +1,7 @@
+{
+  "service": "easybroadcast-native",
+  "version": "0.1.0",
+  "mode": "cloud",
+  "uptimeMs": 10,
+  "authenticated": true
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/system-ping-response.schema.json",
+  "title": "SystemPingResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pong", "serverTimeMs"],
+  "properties": {
+    "pong": { "const": true },
+    "echo": { "type": "string", "maxLength": 256 },
+    "serverTimeMs": { "type": "integer", "minimum": 1700000000000, "maximum": 9999999999999 }
+  }
+}

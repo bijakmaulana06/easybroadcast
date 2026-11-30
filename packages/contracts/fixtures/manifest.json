@@ -1,0 +1,230 @@
+{
+  "description": "Shared TS/C++ contract conformance fixtures. Both suites must agree on every case.",
+  "cases": [
+    {
+      "schema": "ipc-envelope",
+      "file": "valid/envelope-request-ping.json",
+      "valid": true
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "valid/envelope-response-ping.json",
+      "valid": true
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "valid/envelope-event.json",
+      "valid": true
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "valid/envelope-response-error.json",
+      "valid": true
+    },
+    {
+      "schema": "signed-frame",
+      "file": "valid/signed-frame.json",
+      "valid": true
+    },
+    {
+      "schema": "auth-hello",
+      "file": "valid/auth-hello.json",
+      "valid": true
+    },
+    {
+      "schema": "auth-challenge",
+      "file": "valid/auth-challenge.json",
+      "valid": true
+    },
+    {
+      "schema": "auth-authenticate",
+      "file": "valid/auth-authenticate.json",
+      "valid": true
+    },
+    {
+      "schema": "auth-authenticated",
+      "file": "valid/auth-authenticated.json",
+      "valid": true
+    },
+    {
+      "schema": "session-token",
+      "file": "valid/session-token.json",
+      "valid": true
+    },
+    {
+      "schema": "system-ping-request",
+      "file": "valid/ping-request-echo.json",
+      "valid": true
+    },
+    {
+      "schema": "system-ping-request",
+      "file": "valid/ping-request-empty.json",
+      "valid": true
+    },
+    {
+      "schema": "system-ping-response",
+      "file": "valid/ping-response.json",
+      "valid": true
+    },
+    {
+      "schema": "empty-request",
+      "file": "valid/empty-request.json",
+      "valid": true
+    },
+    {
+      "schema": "system-getStatus-response",
+      "file": "valid/getstatus-response.json",
+      "valid": true
+    },
+    {
+      "schema": "obs-getPluginStatus-response",
+      "file": "valid/plugin-status-response.json",
+      "valid": true
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-extra-property.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-missing-payload.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-bad-kind.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-response-no-correlation.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-bad-version.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-command-no-dot.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-timestamp-small.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-error-unknown-code.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-messageid-short.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-payload-array.json",
+      "valid": false
+    },
+    {
+      "schema": "signed-frame",
+      "file": "invalid/frame-seq-zero.json",
+      "valid": false
+    },
+    {
+      "schema": "signed-frame",
+      "file": "invalid/frame-seq-negative.json",
+      "valid": false
+    },
+    {
+      "schema": "signed-frame",
+      "file": "invalid/frame-bad-direction.json",
+      "valid": false
+    },
+    {
+      "schema": "signed-frame",
+      "file": "invalid/frame-mac-uppercase.json",
+      "valid": false
+    },
+    {
+      "schema": "signed-frame",
+      "file": "invalid/frame-mac-short.json",
+      "valid": false
+    },
+    {
+      "schema": "signed-frame",
+      "file": "invalid/frame-extra-property.json",
+      "valid": false
+    },
+    {
+      "schema": "auth-hello",
+      "file": "invalid/hello-nonce-63-hex.json",
+      "valid": false
+    },
+    {
+      "schema": "auth-hello",
+      "file": "invalid/hello-session-not-v4.json",
+      "valid": false
+    },
+    {
+      "schema": "auth-challenge",
+      "file": "invalid/challenge-missing-proof.json",
+      "valid": false
+    },
+    {
+      "schema": "auth-authenticate",
+      "file": "invalid/authenticate-extra-property.json",
+      "valid": false
+    },
+    {
+      "schema": "auth-authenticated",
+      "file": "invalid/authenticated-false.json",
+      "valid": false
+    },
+    {
+      "schema": "session-token",
+      "file": "invalid/token-bad-pipe-name.json",
+      "valid": false
+    },
+    {
+      "schema": "system-ping-request",
+      "file": "invalid/ping-echo-too-long.json",
+      "valid": false
+    },
+    {
+      "schema": "system-ping-request",
+      "file": "invalid/ping-echo-number.json",
+      "valid": false
+    },
+    {
+      "schema": "system-getStatus-response",
+      "file": "invalid/getstatus-bad-mode.json",
+      "valid": false
+    },
+    {
+      "schema": "obs-getPluginStatus-response",
+      "file": "invalid/plugin-status-clients-2.json",
+      "valid": false
+    },
+    {
+      "schema": "empty-request",
+      "file": "invalid/empty-request-with-property.json",
+      "valid": false
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "valid/envelope-timestamp-integer-valued-float.json",
+      "valid": true
+    },
+    {
+      "schema": "ipc-envelope",
+      "file": "invalid/envelope-timestamp-fractional.json",
+      "valid": false
+    }
+  ]
+}

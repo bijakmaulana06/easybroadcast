@@ -1,0 +1,8 @@
+{
+  "protocolVersion": "1.0",
+  "clientName": "companion",
+  "clientVersion": "0.1.0",
+  "sessionId": "123e4567-e89b-42d3-a456-426614174000",
+  "clientNonce": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "clientTimestampMs": 1790000000000
+}
