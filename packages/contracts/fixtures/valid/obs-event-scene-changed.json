@@ -1,0 +1,7 @@
+{
+  "eventType": "scene.changed",
+  "occurredAtMs": 1790000000000,
+  "data": {
+    "sceneName": "Presentation"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/audio-listDevices-response.schema.json",
+  "title": "AudioListDevicesResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["inputDevices", "outputDevices"],
+  "properties": {
+    "inputDevices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deviceId", "name", "isDefault", "state", "discoverySource"],
+        "properties": {
+          "deviceId": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "isDefault": { "type": "boolean" },
+          "state": { "enum": ["AVAILABLE", "UNAVAILABLE"] },
+          "discoverySource": {
+            "enum": ["obs-plugin-properties", "win32-mmdevice", "win32-dshow", "mock"]
+          }
+        }
+      }
+    },
+    "outputDevices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deviceId", "name", "isDefault", "state", "discoverySource"],
+        "properties": {
+          "deviceId": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "isDefault": { "type": "boolean" },
+          "state": { "enum": ["AVAILABLE", "UNAVAILABLE"] },
+          "discoverySource": {
+            "enum": ["obs-plugin-properties", "win32-mmdevice", "win32-dshow", "mock"]
+          }
+        }
+      }
+    }
+  }
+}

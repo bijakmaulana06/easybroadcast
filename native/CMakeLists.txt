@@ -1,0 +1,56 @@
+cmake_minimum_required(VERSION 3.28)
+project(easybroadcast_native VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
+option(EB_BUILD_TESTS "Build native tests" ON)
+option(EB_ENABLE_OBS_PLUGIN "Build the OBS plugin (requires the verified OBS SDK)" OFF)
+option(EB_WARNINGS_AS_ERRORS "Treat warnings as errors" ON)
+
+set(EB_JSONCONS_DIR "${CMAKE_SOURCE_DIR}/../.deps/third_party/jsoncons-1.10.0" CACHE PATH "jsoncons v1.10.0 root")
+set(EB_CONTRACTS_DIR "${CMAKE_SOURCE_DIR}/../packages/contracts" CACHE PATH "Contracts package root")
+
+if(NOT EXISTS "${EB_JSONCONS_DIR}/include/jsoncons_ext/jsonschema/jsonschema.hpp")
+  message(FATAL_ERROR
+    "jsoncons not found at '${EB_JSONCONS_DIR}'. Run scripts/fetch-jsoncons.ps1 (or pass -DEB_JSONCONS_DIR=...).")
+endif()
+
+add_library(eb_jsoncons INTERFACE)
+target_include_directories(eb_jsoncons SYSTEM INTERFACE "${EB_JSONCONS_DIR}/include")
+
+function(eb_apply_warnings target)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus)
+    if(EB_WARNINGS_AS_ERRORS)
+      target_compile_options(${target} PRIVATE /WX)
+    endif()
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    if(EB_WARNINGS_AS_ERRORS)
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
+  endif()
+  if(WIN32)
+    target_compile_definitions(${target} PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  endif()
+endfunction()
+
+add_subdirectory(core)
+if(WIN32)
+  add_subdirectory(host)
+endif()
+
+if(EB_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
+
+if(EB_ENABLE_OBS_PLUGIN)
+  if(NOT WIN32)
+    message(FATAL_ERROR "The OBS plugin is only built on Windows in Phase 0.")
+  endif()
+  add_subdirectory(obs-plugin)
+endif()

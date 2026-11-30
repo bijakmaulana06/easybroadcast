@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/output-streaming-change-response.schema.json",
+  "title": "OutputStreamingChangeResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["active", "verified", "totalFrames"],
+  "properties": {
+    "active": { "type": "boolean" },
+    "verified": { "const": true },
+    "totalFrames": { "type": "integer", "minimum": 0 }
+  }
+}

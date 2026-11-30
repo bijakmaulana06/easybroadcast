@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/system-getStatus-response.schema.json",
+  "title": "SystemGetStatusResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["service", "version", "mode", "uptimeMs", "authenticated"],
+  "properties": {
+    "service": { "const": "easybroadcast-native" },
+    "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "mode": { "enum": ["standalone-host", "obs-plugin"] },
+    "uptimeMs": { "type": "integer", "minimum": 0 },
+    "authenticated": { "const": true }
+  }
+}

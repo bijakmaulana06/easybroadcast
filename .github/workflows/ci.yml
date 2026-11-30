@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, 'feature/*']
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  windows-x64-full:
+    name: Windows x64 (TS + C++ Core + OBS 32.1.2 Plugin + Named Pipe E2E)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Format check, lint, TS build, and unit tests
+        run: |
+          npm run format:check
+          npm run lint
+          npm run build
+          npm test
+
+      - name: Cache OBS 32.1.2 SDK & jsoncons
+        uses: actions/cache@v4
+        with:
+          path: |
+            .deps/obs-sdk
+            .deps/third_party
+          key: obs-32.1.2-sdk-win-x64-v1
+
+      - name: Bootstrap OBS 32.1.2 SDK (when cache miss)
+        if: ${{ !hashFiles('.deps/obs-sdk/.obs-sdk-32.1.2-installed') }}
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-obs-sdk.ps1
+
+      - name: Verify OBS 32.1.2 SDK with compiled/linked DLL probe
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-obs-sdk.ps1
+
+      - name: Build native core, host, tests, and obs-easybroadcast.dll
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1 -Plugin
+
+      - name: Run native CTest suite (includes Win32 DACL & fixture parity)
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-native.ps1
+
+      - name: Run live Native-Companion E2E and security attack suite
+        run: npm run test:e2e
+
+      - name: Run Phase 1 Production Command Engine E2E suite
+        run: npm run test:e2e:phase1
+
+  linux-x64-protocol-only:
+    # Explicitly scoped to TS & C++20 protocol/crypto/schema-fixture portability ONLY.
+    # Unix Domain Socket transport is NOT implemented in Phase 0 and is NOT tested here.
+    name: Linux x64 (Protocol & Schema Parity Only - No UDS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Format check, lint, TS build, and unit tests
+        run: |
+          npm run format:check
+          npm run lint
+          npm run build
+          npm test
+
+      - name: Fetch pinned jsoncons v1.10.0
+        run: |
+          mkdir -p .deps/third_party/jsoncons-1.10.0
+          curl -fsSL https://github.com/danielaparker/jsoncons/archive/refs/tags/v1.10.0.tar.gz -o /tmp/jsoncons.tar.gz
+          echo "c829350a2eece662beb378143e2ab1c1cbb07d703687bf168626665a8a7d8bc1  /tmp/jsoncons.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/jsoncons.tar.gz -C .deps/third_party/jsoncons-1.10.0 --strip-components=1
+
+      - name: Build & test C++20 protocol core (POSIX UDS stub only)
+        run: |
+          cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/native --parallel
+          ctest --test-dir build/native --output-on-failure

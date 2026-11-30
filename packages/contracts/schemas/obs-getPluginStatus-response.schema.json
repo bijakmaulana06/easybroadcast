@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/obs-getPluginStatus-response.schema.json",
+  "title": "ObsGetPluginStatusResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pluginLoaded", "obsVersion", "frontendReady", "ipcClientsConnected"],
+  "properties": {
+    "pluginLoaded": { "type": "boolean" },
+    "obsVersion": { "type": "string", "maxLength": 64 },
+    "frontendReady": { "type": "boolean" },
+    "ipcClientsConnected": { "type": "integer", "minimum": 0, "maximum": 1 }
+  }
+}

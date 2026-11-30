@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/device-list-response.schema.json",
+  "title": "DeviceListResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["osDevices", "obsConfiguredDevices"],
+  "properties": {
+    "osDevices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deviceId", "name", "kind", "isDefault", "state", "discoverySource"],
+        "properties": {
+          "deviceId": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+          "kind": { "enum": ["video_input", "audio_input", "audio_output"] },
+          "isDefault": { "type": "boolean" },
+          "state": { "enum": ["AVAILABLE", "UNAVAILABLE"] },
+          "discoverySource": {
+            "enum": ["obs-plugin-properties", "win32-mmdevice", "win32-dshow", "mock"]
+          }
+        }
+      }
+    },
+    "obsConfiguredDevices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourceName",
+          "sourceUuid",
+          "sourceTypeId",
+          "kind",
+          "configuredDeviceId",
+          "localFile",
+          "availability",
+          "matchedOsDeviceName"
+        ],
+        "properties": {
+          "sourceName": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "sourceUuid": { "type": "string", "maxLength": 64 },
+          "sourceTypeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "kind": { "enum": ["video_input", "audio_input", "audio_output", "media_source"] },
+          "configuredDeviceId": { "type": ["string", "null"], "maxLength": 512 },
+          "localFile": { "type": ["string", "null"], "maxLength": 1024 },
+          "availability": { "enum": ["AVAILABLE", "UNAVAILABLE", "UNSUPPORTED"] },
+          "matchedOsDeviceName": { "type": ["string", "null"], "maxLength": 512 }
+        }
+      }
+    }
+  }
+}

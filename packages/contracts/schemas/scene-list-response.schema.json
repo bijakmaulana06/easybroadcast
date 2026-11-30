@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/scene-list-response.schema.json",
+  "title": "SceneListResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["activeSceneName", "previewSceneName", "studioMode", "scenes"],
+  "properties": {
+    "activeSceneName": { "type": ["string", "null"], "maxLength": 256 },
+    "previewSceneName": { "type": ["string", "null"], "maxLength": 256 },
+    "studioMode": { "type": "boolean" },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "uuid", "index", "itemCount", "isActive"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "uuid": { "type": "string", "maxLength": 64 },
+          "index": { "type": "integer", "minimum": 0 },
+          "itemCount": { "type": "integer", "minimum": 0 },
+          "isActive": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

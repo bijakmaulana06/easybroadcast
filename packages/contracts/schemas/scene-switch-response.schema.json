@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/scene-switch-response.schema.json",
+  "title": "SceneSwitchResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["previousSceneName", "activeSceneName", "activeSceneUuid", "verified"],
+  "properties": {
+    "previousSceneName": { "type": ["string", "null"], "maxLength": 256 },
+    "activeSceneName": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "activeSceneUuid": { "type": "string", "maxLength": 64 },
+    "verified": { "const": true }
+  }
+}

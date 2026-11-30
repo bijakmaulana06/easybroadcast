@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/signed-frame.schema.json",
+  "title": "SignedFrame",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seq", "direction", "envelopeJson", "mac"],
+  "properties": {
+    "seq": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "direction": { "enum": ["c2s", "s2c"] },
+    "envelopeJson": { "type": "string", "minLength": 2, "maxLength": 1000000 },
+    "mac": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

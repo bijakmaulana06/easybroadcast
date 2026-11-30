@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/audio-listSources-response.schema.json",
+  "title": "AudioListSourcesResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sources"],
+  "properties": {
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "uuid",
+          "typeId",
+          "volumeMul",
+          "volumeDb",
+          "muted",
+          "active",
+          "audioMixers",
+          "configuredDeviceId",
+          "deviceAvailable",
+          "meter"
+        ],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "uuid": { "type": "string", "maxLength": 64 },
+          "typeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "volumeMul": { "type": "number", "minimum": 0, "maximum": 1 },
+          "volumeDb": { "type": "number", "minimum": -100, "maximum": 0 },
+          "muted": { "type": "boolean" },
+          "active": { "type": "boolean" },
+          "audioMixers": { "type": "integer", "minimum": 0, "maximum": 255 },
+          "configuredDeviceId": { "type": ["string", "null"], "maxLength": 512 },
+          "deviceAvailable": { "type": ["boolean", "null"] },
+          "meter": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "available",
+              "channels",
+              "magnitudeDb",
+              "peakDb",
+              "inputPeakDb",
+              "updatedAtMs"
+            ],
+            "properties": {
+              "available": { "type": "boolean" },
+              "channels": { "type": "integer", "minimum": 0, "maximum": 8 },
+              "magnitudeDb": { "type": "array", "maxItems": 8, "items": { "type": "number" } },
+              "peakDb": { "type": "array", "maxItems": 8, "items": { "type": "number" } },
+              "inputPeakDb": { "type": "array", "maxItems": 8, "items": { "type": "number" } },
+              "updatedAtMs": { "type": ["integer", "null"], "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "commandId": "cmd-12345678",
+  "correlationId": "corr-12345678",
+  "commandName": "scene.switch",
+  "target": "Presentation",
+  "parameters": {},
+  "timestampMs": 1790000000000,
+  "stage": "HACKED",
+  "status": "SUCCEEDED",
+  "durationMs": 0,
+  "verified": false
+}

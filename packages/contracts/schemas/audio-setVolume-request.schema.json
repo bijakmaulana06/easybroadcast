@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/audio-setVolume-request.schema.json",
+  "title": "AudioSetVolumeRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 2,
+  "properties": {
+    "sourceName": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "sourceUuid": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "volumeMul": { "type": "number", "minimum": 0, "maximum": 1 },
+    "volumeDb": { "type": "number", "minimum": -100, "maximum": 0 }
+  }
+}

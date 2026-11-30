@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/audio-setMute-response.schema.json",
+  "title": "AudioSetMuteResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "uuid", "muted", "verified"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "uuid": { "type": "string", "maxLength": 64 },
+    "muted": { "type": "boolean" },
+    "verified": { "const": true }
+  }
+}

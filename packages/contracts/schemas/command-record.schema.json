@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/command-record.schema.json",
+  "title": "CommandExecutionRecord",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "commandId",
+    "correlationId",
+    "commandName",
+    "target",
+    "parameters",
+    "timestampMs",
+    "stage",
+    "status",
+    "durationMs",
+    "verified"
+  ],
+  "properties": {
+    "commandId": { "type": "string", "minLength": 8, "maxLength": 64 },
+    "correlationId": { "type": "string", "minLength": 8, "maxLength": 64 },
+    "commandName": { "type": "string", "pattern": "^[a-z]+\\.[a-zA-Z0-9]+$", "maxLength": 64 },
+    "target": { "type": ["string", "null"], "maxLength": 512 },
+    "parameters": { "type": "object" },
+    "timestampMs": { "type": "integer", "minimum": 1700000000000, "maximum": 9999999999999 },
+    "stage": {
+      "enum": [
+        "REQUEST",
+        "SCHEMA_VALIDATION",
+        "TARGET_VALIDATION",
+        "PERMISSION_CHECK",
+        "EXECUTION",
+        "STATE_VERIFICATION",
+        "RESPONSE"
+      ]
+    },
+    "status": { "enum": ["PENDING", "SUCCEEDED", "FAILED", "CANCELLED"] },
+    "durationMs": { "type": "integer", "minimum": 0 },
+    "verified": { "type": "boolean" },
+    "result": { "type": "object" },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "maxLength": 512 },
+        "retryable": { "type": "boolean" }
+      }
+    }
+  }
+}

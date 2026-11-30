@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/auth-authenticate.schema.json",
+  "title": "AuthAuthenticatePayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sessionId", "clientNonce", "serverNonce", "clientAuthTimestampMs", "clientProof"],
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "clientNonce": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "serverNonce": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "clientAuthTimestampMs": {
+      "type": "integer",
+      "minimum": 1700000000000,
+      "maximum": 9999999999999
+    },
+    "clientProof": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

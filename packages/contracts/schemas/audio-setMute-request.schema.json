@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/audio-setMute-request.schema.json",
+  "title": "AudioSetMuteRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["muted"],
+  "minProperties": 2,
+  "properties": {
+    "sourceName": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "sourceUuid": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "muted": { "type": "boolean" }
+  }
+}
