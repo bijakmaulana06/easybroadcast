@@ -5,6 +5,8 @@ set(EB_CORE_SOURCES
   src/contract_validator.cpp
   src/handshake.cpp
   src/command_dispatcher.cpp
+  src/production_backend.cpp
+  src/mock_production_backend.cpp
   src/clock.cpp
 )
 

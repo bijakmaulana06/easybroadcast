@@ -133,6 +133,17 @@ std::string ServerSession::signOutgoing(const std::string& envelopeJson) {
     return frame.to_string();
 }
 
+std::string ServerSession::makeSignedEvent(const std::string& command, const std::string& payloadJson) {
+    if (state_ != State::Authenticated) {
+        return {};
+    }
+    if (command == "obs.event" && !validator_.validate("obs-event", payloadJson).valid) {
+        return {};
+    }
+    const std::string inner = protocol::makeEnvelope("event", command, payloadJson, "", clock_());
+    return signOutgoing(inner);
+}
+
 ServerSession::Result ServerSession::onFrame(const std::string& payload) {
     if (state_ == State::Failed) {
         Result r;

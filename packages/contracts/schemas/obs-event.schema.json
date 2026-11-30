@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/obs-event.schema.json",
+  "title": "ObsEventPayload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventType", "occurredAtMs", "data"],
+  "properties": {
+    "eventType": {
+      "enum": [
+        "scene.changed",
+        "scene.listChanged",
+        "source.changed",
+        "source.visibilityChanged",
+        "audio.volumeChanged",
+        "audio.muteChanged",
+        "output.streamingStarted",
+        "output.streamingStopped",
+        "output.recordingStarted",
+        "output.recordingStopped",
+        "output.virtualCamStarted",
+        "output.virtualCamStopped",
+        "device.availabilityChanged",
+        "obs.exiting"
+      ]
+    },
+    "occurredAtMs": { "type": "integer", "minimum": 1700000000000, "maximum": 9999999999999 },
+    "data": { "type": "object" }
+  }
+}

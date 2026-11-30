@@ -6,6 +6,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <deque>
 #include <mutex>
 #include <regex>
 #include <stdexcept>
@@ -62,10 +63,18 @@ struct NamedPipeServer::Impl {
     std::int64_t startMs = 0;
 
     HANDLE stopEvent = nullptr;
+    HANDLE wakeEvent = nullptr;
     HANDLE pipes[2] = {nullptr, nullptr};
     std::thread threads[2];
     std::atomic<bool> running{false};
     std::atomic<bool> sessionActive{false};
+
+    struct PendingEvent {
+        std::string command;
+        std::string payloadJson;
+    };
+    std::mutex eventMutex;
+    std::deque<PendingEvent> eventQueue;
 
     std::mutex doneMutex;
     std::condition_variable doneCv;
@@ -195,11 +204,42 @@ struct NamedPipeServer::Impl {
         ServerSession sess(sessionSecret(), *replay, *validator, *dispatcher, cfg.clock, hooks);
         FrameDecoder dec(protocol::kPreAuthMaxFrameBytes);
 
+        HANDLE writeEvt = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        const auto cancelPendingRead = [&](OVERLAPPED& ov, bool& pending) {
+            if (pending) {
+                CancelIoEx(h, &ov);
+                DWORD n = 0;
+                GetOverlappedResult(h, &ov, &n, TRUE);
+                pending = false;
+            }
+        };
+
         const std::int64_t connectTime = steadyMs();
         std::int64_t lastActivity = connectTime;
         bool partialActive = false;
         std::int64_t partialStart = 0;
         std::vector<std::uint8_t> buf(8192);
+        OVERLAPPED readOv{};
+        bool readPending = false;
+
+        const auto flushEvents = [&]() -> bool {
+            if (sess.state() != ServerSession::State::Authenticated) {
+                return true;
+            }
+            std::deque<PendingEvent> local;
+            {
+                std::lock_guard<std::mutex> lock(eventMutex);
+                local.swap(eventQueue);
+                ResetEvent(wakeEvent);
+            }
+            for (const auto& ev : local) {
+                const std::string signedFrame = sess.makeSignedEvent(ev.command, ev.payloadJson);
+                if (!signedFrame.empty() && !writeAll(h, writeEvt, encodeFrame(signedFrame))) {
+                    return false;
+                }
+            }
+            return true;
+        };
 
         for (;;) {
             // 1. Drain every complete frame already buffered.
@@ -213,20 +253,32 @@ struct NamedPipeServer::Impl {
                 if (st != FrameDecoder::Status::Frame) {
                     log(st == FrameDecoder::Status::ZeroLength ? "closing: zero-length frame"
                                                                : "closing: oversize frame");
+                    cancelPendingRead(readOv, readPending);
+                    CloseHandle(writeEvt);
                     return;
                 }
                 lastActivity = steadyMs();
                 const ServerSession::Result r = sess.onFrame(frame);
                 for (const auto& p : r.outPayloads) {
-                    if (!writeAll(h, evt, encodeFrame(p))) {
+                    if (!writeAll(h, writeEvt, encodeFrame(p))) {
+                        cancelPendingRead(readOv, readPending);
+                        CloseHandle(writeEvt);
                         return;
                     }
                 }
                 if (r.disconnect) {
                     log("closing: " + (r.failureCode.empty() ? std::string("session ended") : r.failureCode));
-                    lingerClose(h, evt);
+                    cancelPendingRead(readOv, readPending);
+                    lingerClose(h, writeEvt);
+                    CloseHandle(writeEvt);
                     return;
                 }
+            }
+
+            if (!flushEvents()) {
+                cancelPendingRead(readOv, readPending);
+                CloseHandle(writeEvt);
+                return;
             }
 
             // 2. Frame-stall bookkeeping and deadlines.
@@ -250,17 +302,59 @@ struct NamedPipeServer::Impl {
             }
             if (remaining <= 0) {
                 log("closing: deadline exceeded");
+                cancelPendingRead(readOv, readPending);
+                CloseHandle(writeEvt);
                 return;
             }
 
-            // 3. Read more.
-            DWORD got = 0;
-            const IoStatus st = readSome(h, evt, buf.data(), static_cast<DWORD>(buf.size()), got, remaining);
-            if (st == IoStatus::Ok) {
-                dec.push(buf.data(), got);
-            } else if (st == IoStatus::Timeout) {
-                continue;  // deadline check at the top of the next iteration
+            // 3. Issue overlapped read if none is pending, then wait for read, event wake, or stop.
+            if (!readPending) {
+                readOv = OVERLAPPED{};
+                readOv.hEvent = evt;
+                ResetEvent(evt);
+                if (ReadFile(h, buf.data(), static_cast<DWORD>(buf.size()), nullptr, &readOv)) {
+                    DWORD n = 0;
+                    if (!GetOverlappedResult(h, &readOv, &n, FALSE) || n == 0) {
+                        CloseHandle(writeEvt);
+                        return;
+                    }
+                    dec.push(buf.data(), n);
+                    continue;
+                }
+                const DWORD err = GetLastError();
+                if (err == ERROR_BROKEN_PIPE || err == ERROR_PIPE_NOT_CONNECTED || err == ERROR_NO_DATA) {
+                    CloseHandle(writeEvt);
+                    return;
+                }
+                if (err != ERROR_IO_PENDING) {
+                    CloseHandle(writeEvt);
+                    return;
+                }
+                readPending = true;
+            }
+
+            HANDLE waits[3] = {evt, wakeEvent, stopEvent};
+            const DWORD to = static_cast<DWORD>(std::min<std::int64_t>(remaining, 0x7fffffff));
+            const DWORD w = WaitForMultipleObjects(3, waits, FALSE, to);
+            if (w == WAIT_OBJECT_0) {
+                readPending = false;
+                DWORD n = 0;
+                if (!GetOverlappedResult(h, &readOv, &n, FALSE) || n == 0) {
+                    CloseHandle(writeEvt);
+                    return;
+                }
+                dec.push(buf.data(), n);
+            } else if (w == WAIT_OBJECT_0 + 1) {
+                if (!flushEvents()) {
+                    cancelPendingRead(readOv, readPending);
+                    CloseHandle(writeEvt);
+                    return;
+                }
+            } else if (w == WAIT_TIMEOUT) {
+                continue;  // deadline check at top of loop
             } else {
+                cancelPendingRead(readOv, readPending);
+                CloseHandle(writeEvt);
                 return;
             }
         }
@@ -368,6 +462,9 @@ TransportResult NamedPipeServer::start() {
             return st;
         };
         registerBuiltinHandlers(*s.dispatcher, ctx, s.cfg.clock);
+        if (s.cfg.productionBackend != nullptr) {
+            registerProductionHandlers(*s.dispatcher, *s.cfg.productionBackend);
+        }
 
         const std::filesystem::path runDir =
             s.cfg.runDir.empty() ? SecureTokenStore::defaultRunDir() : s.cfg.runDir;
@@ -405,6 +502,7 @@ TransportResult NamedPipeServer::start() {
         s.store->publish(s.session);
 
         s.stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        s.wakeEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         s.running.store(true);
         s.doneCount = 0;
         for (int i = 0; i < 2; ++i) {
@@ -459,5 +557,20 @@ bool NamedPipeServer::running() const { return impl_->running.load(); }
 std::string NamedPipeServer::pipeName() const { return impl_->session.pipeName; }
 std::filesystem::path NamedPipeServer::tokenPath() const { return impl_->store ? impl_->store->tokenPath() : std::filesystem::path(); }
 int NamedPipeServer::authenticatedSessions() const { return impl_->sessionActive.load() ? 1 : 0; }
+
+void NamedPipeServer::publishEvent(const std::string& command, const std::string& payloadJson) {
+    Impl& s = *impl_;
+    if (!s.running.load() || !s.sessionActive.load() || s.wakeEvent == nullptr) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(s.eventMutex);
+        if (s.eventQueue.size() >= 256) {
+            s.eventQueue.pop_front();
+        }
+        s.eventQueue.push_back({command, payloadJson});
+        SetEvent(s.wakeEvent);
+    }
+}
 
 }  // namespace eb::win32

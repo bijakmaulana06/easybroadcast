@@ -23,6 +23,7 @@ import {
   type AuthHelloPayload,
   type IpcEnvelope,
   type IpcError,
+  type ObsEventPayload,
   type ObsGetPluginStatusResponse,
   type SessionTokenFile,
   type SignedFrame,
@@ -55,9 +56,16 @@ export interface ObsIpcClientOptions {
   clock?: () => number;
 }
 
+export interface RequestOptions {
+  correlationId?: string;
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
 interface PendingRequest {
   command: AllowlistedCommand;
   timer: ReturnType<typeof setTimeout>;
+  cleanupAbort?: () => void;
   resolve: (payload: Record<string, unknown>) => void;
   reject: (err: Error) => void;
 }
@@ -109,7 +117,14 @@ export class ObsIpcClient extends EventEmitter {
     return this.serverVersion;
   }
 
-  async connectAndAuthenticate(token: SessionTokenFile): Promise<void> {
+  get activeSessionId(): string {
+    return this.sessionId;
+  }
+
+  async connectAndAuthenticate(
+    token: SessionTokenFile,
+    opts?: { onSocketConnected?: () => void },
+  ): Promise<void> {
     if (this.conn) {
       throw new Error('Client already connected or used');
     }
@@ -120,6 +135,7 @@ export class ObsIpcClient extends EventEmitter {
 
     const conn = await this.transport.connect(token.pipeName, this.handshakeTimeoutMs);
     this.conn = conn;
+    opts?.onSocketConnected?.();
 
     try {
       await this.runHandshake(conn);
@@ -163,14 +179,8 @@ export class ObsIpcClient extends EventEmitter {
   async request<TReq extends object, TRes>(
     command: AllowlistedCommand,
     payload: TReq,
+    options?: RequestOptions,
   ): Promise<TRes> {
-    if (!this.isAuthenticated || !this.conn || !this.secretBuf) {
-      throw new IpcClientError(
-        'OBS_NOT_CONNECTED',
-        'Not authenticated to OBS native endpoint',
-        true,
-      );
-    }
     if (!isAllowlistedCommand(command)) {
       throw new IpcClientError('COMMAND_NOT_ALLOWED', `Command is not allowlisted: ${command}`);
     }
@@ -180,8 +190,38 @@ export class ObsIpcClient extends EventEmitter {
     if (!reqCheck.valid) {
       throw new IpcClientError('INVALID_SCHEMA', reqCheck.errors.join('; '));
     }
+    return this.sendValidatedRequest<TReq, TRes>(command, payload, options);
+  }
 
-    const messageId = `m${randomHex(8)}`;
+  async sendRawRequest<TReq extends object, TRes>(
+    command: AllowlistedCommand,
+    payload: TReq,
+    options?: RequestOptions,
+  ): Promise<TRes> {
+    if (!isAllowlistedCommand(command)) {
+      throw new IpcClientError('COMMAND_NOT_ALLOWED', `Command is not allowlisted: ${command}`);
+    }
+    return this.sendValidatedRequest<TReq, TRes>(command, payload, options);
+  }
+
+  private sendValidatedRequest<TReq extends object, TRes>(
+    command: AllowlistedCommand,
+    payload: TReq,
+    options?: RequestOptions,
+  ): Promise<TRes> {
+    if (!this.isAuthenticated || !this.conn || !this.secretBuf) {
+      throw new IpcClientError(
+        'OBS_NOT_CONNECTED',
+        'Not authenticated to OBS native endpoint',
+        true,
+      );
+    }
+    if (options?.signal?.aborted) {
+      throw new IpcClientError('EXECUTION_CANCELLED', 'Command execution cancelled', false);
+    }
+
+    const messageId = options?.correlationId ?? `m${randomHex(8)}`;
+    const timeoutMs = options?.timeoutMs ?? this.requestTimeoutMs;
     const envelope: IpcEnvelope<TReq> = {
       protocolVersion: PROTOCOL_VERSION,
       messageId,
@@ -201,27 +241,47 @@ export class ObsIpcClient extends EventEmitter {
 
     return new Promise<TRes>((resolve, reject) => {
       const timer = setTimeout(() => {
+        const entry = this.pending.get(messageId);
         this.pending.delete(messageId);
+        entry?.cleanupAbort?.();
         reject(
           new IpcClientError(
             'REQUEST_TIMEOUT',
-            `Request ${command} timed out after ${this.requestTimeoutMs} ms`,
+            `Request ${command} timed out after ${timeoutMs} ms`,
             true,
           ),
         );
-      }, this.requestTimeoutMs);
+      }, timeoutMs);
 
-      this.pending.set(messageId, {
+      let cleanupAbort: (() => void) | undefined;
+      if (options?.signal) {
+        const signal = options.signal;
+        const onAbort = () => {
+          const entry = this.pending.get(messageId);
+          if (!entry) return;
+          this.pending.delete(messageId);
+          clearTimeout(entry.timer);
+          cleanupAbort?.();
+          reject(new IpcClientError('EXECUTION_CANCELLED', 'Command execution cancelled', false));
+        };
+        signal.addEventListener('abort', onAbort, { once: true });
+        cleanupAbort = () => signal.removeEventListener('abort', onAbort);
+      }
+
+      const pendingEntry: PendingRequest = {
         command,
         timer,
         resolve: (p) => resolve(p as TRes),
         reject,
-      });
+        ...(cleanupAbort ? { cleanupAbort } : {}),
+      };
+      this.pending.set(messageId, pendingEntry);
 
       try {
         this.conn?.writeFrame(JSON.stringify(signed));
       } catch (err) {
         clearTimeout(timer);
+        cleanupAbort?.();
         this.pending.delete(messageId);
         reject(err instanceof Error ? err : new Error(String(err)));
       }
@@ -477,6 +537,12 @@ export class ObsIpcClient extends EventEmitter {
 
     if (env.kind === 'event') {
       this.emit('event', env);
+      if (env.command === 'obs.event') {
+        const evCheck = this.validator.validate('obs-event', env.payload);
+        if (evCheck.valid) {
+          this.emit('obsEvent', env.payload as unknown as ObsEventPayload);
+        }
+      }
       return;
     }
     if (env.kind !== 'response' || !env.correlationId) {
@@ -488,6 +554,7 @@ export class ObsIpcClient extends EventEmitter {
     }
     this.pending.delete(env.correlationId);
     clearTimeout(req.timer);
+    req.cleanupAbort?.();
 
     if (env.error) {
       const e: IpcError = env.error;
@@ -528,6 +595,7 @@ export class ObsIpcClient extends EventEmitter {
     }
     for (const [, p] of this.pending) {
       clearTimeout(p.timer);
+      p.cleanupAbort?.();
       p.reject(reason);
     }
     this.pending.clear();

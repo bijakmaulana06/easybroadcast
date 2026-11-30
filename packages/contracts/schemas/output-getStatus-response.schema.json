@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/output-getStatus-response.schema.json",
+  "title": "OutputGetStatusResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["streaming", "recording", "virtualCam"],
+  "properties": {
+    "streaming": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active",
+        "starting",
+        "stopping",
+        "reconnecting",
+        "totalBytes",
+        "totalFrames",
+        "droppedFrames",
+        "congestion",
+        "lastError",
+        "serviceConfigured"
+      ],
+      "properties": {
+        "active": { "type": "boolean" },
+        "starting": { "type": "boolean" },
+        "stopping": { "type": "boolean" },
+        "reconnecting": { "type": "boolean" },
+        "totalBytes": { "type": "integer", "minimum": 0 },
+        "totalFrames": { "type": "integer", "minimum": 0 },
+        "droppedFrames": { "type": "integer", "minimum": 0 },
+        "congestion": { "type": "number", "minimum": 0 },
+        "lastError": { "type": ["string", "null"], "maxLength": 512 },
+        "serviceConfigured": { "type": "boolean" }
+      }
+    },
+    "recording": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active",
+        "paused",
+        "starting",
+        "stopping",
+        "outputPath",
+        "lastRecordingPath",
+        "totalBytes",
+        "totalFrames",
+        "droppedFrames",
+        "lastError"
+      ],
+      "properties": {
+        "active": { "type": "boolean" },
+        "paused": { "type": "boolean" },
+        "starting": { "type": "boolean" },
+        "stopping": { "type": "boolean" },
+        "outputPath": { "type": ["string", "null"], "maxLength": 1024 },
+        "lastRecordingPath": { "type": ["string", "null"], "maxLength": 1024 },
+        "totalBytes": { "type": "integer", "minimum": 0 },
+        "totalFrames": { "type": "integer", "minimum": 0 },
+        "droppedFrames": { "type": "integer", "minimum": 0 },
+        "lastError": { "type": ["string", "null"], "maxLength": 512 }
+      }
+    },
+    "virtualCam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active"],
+      "properties": {
+        "active": { "type": "boolean" }
+      }
+    }
+  }
+}

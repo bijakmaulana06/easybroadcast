@@ -68,6 +68,9 @@ public:
 
     Result onFrame(const std::string& payload);
 
+    /// Wraps an outgoing server-initiated event in a signed s2c frame. Empty if not authenticated.
+    std::string makeSignedEvent(const std::string& command, const std::string& payloadJson);
+
     /// Unauthenticated error + disconnect used when the transport refuses a connection.
     Result rejectConnectionLimit();
 

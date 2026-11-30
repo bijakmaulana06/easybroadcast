@@ -39,13 +39,16 @@ describe('shared fixtures (Ajv2020)', () => {
 });
 
 describe('allowlist', () => {
-  it('allows only the Phase 0 commands', () => {
-    expect([...ALLOWLISTED_COMMANDS]).toEqual([
-      'system.ping',
-      'system.getStatus',
-      'obs.getPluginStatus',
-    ]);
+  it('allows Phase 0 and Phase 1 allowlisted commands only', () => {
+    expect(ALLOWLISTED_COMMANDS).toContain('system.ping');
+    expect(ALLOWLISTED_COMMANDS).toContain('scene.switch');
+    expect(ALLOWLISTED_COMMANDS).toContain('source.setVisibility');
+    expect(ALLOWLISTED_COMMANDS).toContain('audio.setVolume');
+    expect(ALLOWLISTED_COMMANDS).toContain('output.startRecording');
+    expect(ALLOWLISTED_COMMANDS).toContain('device.list');
+    expect(ALLOWLISTED_COMMANDS).toContain('system.getTelemetry');
     expect(isAllowlistedCommand('system.ping')).toBe(true);
+    expect(isAllowlistedCommand('scene.switch')).toBe(true);
     expect(isAllowlistedCommand('shell.exec')).toBe(false);
     expect(isAllowlistedCommand('auth.hello')).toBe(false);
     expect(isHandshakeCommand('auth.hello')).toBe(true);

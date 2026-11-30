@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <map>
+#include <stdexcept>
 #include <string>
 
 #include <jsoncons/json.hpp>
@@ -9,6 +10,20 @@
 #include "contract_validator.hpp"
 
 namespace eb {
+
+/// Typed domain error thrown by command handlers and mapped to a structured IpcError envelope.
+class CommandException : public std::runtime_error {
+public:
+    CommandException(std::string code, std::string message, bool retryable = false)
+        : std::runtime_error(std::move(message)), code_(std::move(code)), retryable_(retryable) {}
+
+    const std::string& code() const { return code_; }
+    bool retryable() const { return retryable_; }
+
+private:
+    std::string code_;
+    bool retryable_;
+};
 
 struct ObsStatus {
     bool pluginLoaded = false;

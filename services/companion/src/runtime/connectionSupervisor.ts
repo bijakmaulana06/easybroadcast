@@ -2,21 +2,28 @@ import { EventEmitter } from 'node:events';
 import {
   ContractValidator,
   type AllowlistedCommand,
+  type ObsEventPayload,
   type ObsGetPluginStatusResponse,
   type SystemGetStatusResponse,
   type SystemPingResponse,
 } from '@easybroadcast/contracts';
-import { IpcClientError, ObsIpcClient } from '../ipc/obsIpcClient.js';
+import { IpcClientError, ObsIpcClient, type RequestOptions } from '../ipc/obsIpcClient.js';
 import type { IpcClientTransport } from '../ipc/transport/interface.js';
 import { defaultTokenPath, readSessionToken } from '../security/tokenReader.js';
 
 export type ConnectionState =
   'DISCONNECTED' | 'CONNECTING' | 'AUTHENTICATED' | 'RECONNECTING' | 'STOPPED';
 
+export type CommunicationState =
+  'DISCONNECTED' | 'CONNECTING' | 'AUTHENTICATING' | 'CONNECTED' | 'RECONNECTING' | 'ERROR';
+
 export interface ConnectionStatusSnapshot {
   state: ConnectionState;
+  connectionState: CommunicationState;
   reason?: string;
   serverVersion?: string;
+  activeSessionId?: string;
+  lastError?: { code: string; message: string };
   reconnectAttempt: number;
 }
 
@@ -51,7 +58,9 @@ export class ObsConnectionSupervisor extends EventEmitter {
   private readonly heartbeatIntervalMs: number | undefined;
 
   private state: ConnectionState = 'DISCONNECTED';
+  private commState: CommunicationState = 'DISCONNECTED';
   private reason: string | undefined = 'OBS_NOT_RUNNING';
+  private lastError: { code: string; message: string } | undefined;
   private client: ObsIpcClient | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempt = 0;
@@ -73,13 +82,18 @@ export class ObsConnectionSupervisor extends EventEmitter {
   getStatusSnapshot(): ConnectionStatusSnapshot {
     const snap: ConnectionStatusSnapshot = {
       state: this.state,
+      connectionState: this.commState,
       reconnectAttempt: this.reconnectAttempt,
     };
     if (this.reason !== undefined) {
       snap.reason = this.reason;
     }
+    if (this.lastError !== undefined) {
+      snap.lastError = { ...this.lastError };
+    }
     if (this.client?.isAuthenticated) {
       snap.serverVersion = this.client.remoteServerVersion;
+      snap.activeSessionId = this.client.activeSessionId;
     }
     return snap;
   }
@@ -106,12 +120,43 @@ export class ObsConnectionSupervisor extends EventEmitter {
       c.removeAllListeners();
       c.close();
     }
-    this.setState('STOPPED', 'STOPPED');
+    this.lastError = undefined;
+    this.setState('STOPPED', 'DISCONNECTED', 'STOPPED');
+  }
+
+  /**
+   * Detects whether the on-disk `ipc-session.json` has been rotated or removed
+   * (e.g. OBS restarted under a new sessionId). If stale, tears down the active client
+   * and triggers immediate reconnection. Returns `true` if stale session was detected.
+   */
+  checkStaleSession(): boolean {
+    if (!this.client || !this.client.isAuthenticated) {
+      return false;
+    }
+    const currentId = this.client.activeSessionId;
+    try {
+      const diskToken = readSessionToken(this.tokenPath, this.validator);
+      if (diskToken.sessionId === currentId) {
+        return false;
+      }
+    } catch {
+      // Missing or unreadable token file also indicates stale session.
+    }
+    const c = this.client;
+    this.client = null;
+    c.removeAllListeners();
+    c.close();
+    if (!this.stopped) {
+      this.setState('RECONNECTING', 'RECONNECTING', 'STALE_SESSION');
+      this.scheduleReconnect();
+    }
+    return true;
   }
 
   async request<TReq extends object, TRes>(
     command: AllowlistedCommand,
     payload: TReq,
+    options?: RequestOptions,
   ): Promise<TRes> {
     if (this.state !== 'AUTHENTICATED' || !this.client || !this.client.isAuthenticated) {
       throw new IpcClientError(
@@ -120,7 +165,22 @@ export class ObsConnectionSupervisor extends EventEmitter {
         true,
       );
     }
-    return this.client.request<TReq, TRes>(command, payload);
+    return this.client.request<TReq, TRes>(command, payload, options);
+  }
+
+  async sendRawRequest<TReq extends object, TRes>(
+    command: AllowlistedCommand,
+    payload: TReq,
+    options?: RequestOptions,
+  ): Promise<TRes> {
+    if (this.state !== 'AUTHENTICATED' || !this.client || !this.client.isAuthenticated) {
+      throw new IpcClientError(
+        'OBS_NOT_CONNECTED',
+        `OBS native endpoint is not connected (state=${this.state}, reason=${this.reason ?? 'unknown'})`,
+        true,
+      );
+    }
+    return this.client.sendRawRequest<TReq, TRes>(command, payload, options);
   }
 
   ping(echo?: string): Promise<SystemPingResponse> {
@@ -137,9 +197,16 @@ export class ObsConnectionSupervisor extends EventEmitter {
 
   // ------------------------------------------------------------------ internals
 
-  private setState(next: ConnectionState, reason?: string): void {
+  private setState(
+    next: ConnectionState,
+    commState: CommunicationState,
+    reason?: string,
+    err?: { code: string; message: string },
+  ): void {
     this.state = next;
+    this.commState = commState;
     this.reason = reason;
+    this.lastError = err;
     this.emit('stateChange', this.getStatusSnapshot());
   }
 
@@ -147,7 +214,11 @@ export class ObsConnectionSupervisor extends EventEmitter {
     if (this.stopped) {
       return;
     }
-    this.setState(this.reconnectAttempt === 0 ? 'CONNECTING' : 'RECONNECTING', this.reason);
+    this.setState(
+      this.reconnectAttempt === 0 ? 'CONNECTING' : 'RECONNECTING',
+      this.reconnectAttempt === 0 ? 'CONNECTING' : 'RECONNECTING',
+      this.reason,
+    );
 
     try {
       // Always re-read token file from disk on every attempt (never cache a dead session's secret).
@@ -167,23 +238,37 @@ export class ObsConnectionSupervisor extends EventEmitter {
       const client = new ObsIpcClient(clientOpts);
       this.client = client;
 
+      client.on('obsEvent', (ev: ObsEventPayload) => {
+        this.emit('obsEvent', ev);
+      });
+
       client.once('disconnected', (err: Error) => {
         if (this.client === client) {
           this.client = null;
         }
         if (!this.stopped) {
-          this.setState('RECONNECTING', err.message);
+          const code = err instanceof IpcClientError ? err.code : 'CONNECTION_CLOSED';
+          this.setState('RECONNECTING', 'RECONNECTING', err.message, {
+            code,
+            message: err.message,
+          });
           this.scheduleReconnect();
         }
       });
 
-      await client.connectAndAuthenticate(token);
+      await client.connectAndAuthenticate(token, {
+        onSocketConnected: () => {
+          if (!this.stopped && this.client === client) {
+            this.setState('CONNECTING', 'AUTHENTICATING', 'AUTHENTICATING');
+          }
+        },
+      });
       if (this.stopped) {
         client.close();
         return;
       }
       this.reconnectAttempt = 0;
-      this.setState('AUTHENTICATED');
+      this.setState('AUTHENTICATED', 'CONNECTED');
     } catch (err) {
       if (this.client) {
         this.client.removeAllListeners();
@@ -194,15 +279,21 @@ export class ObsConnectionSupervisor extends EventEmitter {
         return;
       }
       const code = err instanceof IpcClientError ? err.code : (err as { code?: string }).code;
-      const reason =
-        code === 'TOKEN_MISSING' || code === 'ENOENT' || code === 'ECONNREFUSED'
-          ? 'OBS_NOT_RUNNING'
-          : err instanceof Error
-            ? err.message
-            : String(err);
+      const isOffline = code === 'TOKEN_MISSING' || code === 'ENOENT' || code === 'ECONNREFUSED';
+      const msg = err instanceof Error ? err.message : String(err);
+      const reason = isOffline ? 'OBS_NOT_RUNNING' : msg;
 
       // First failure when OBS is not running reports DISCONNECTED; subsequent retries RECONNECTING.
-      this.setState(this.reconnectAttempt === 0 ? 'DISCONNECTED' : 'RECONNECTING', reason);
+      // Auth/protocol/schema errors report communicationState = 'ERROR'.
+      const nextState: ConnectionState =
+        this.reconnectAttempt === 0 ? 'DISCONNECTED' : 'RECONNECTING';
+      const nextComm: CommunicationState = isOffline ? nextState : 'ERROR';
+      this.setState(
+        nextState,
+        nextComm,
+        reason,
+        isOffline ? undefined : { code: code ?? 'IPC_ERROR', message: msg },
+      );
       this.scheduleReconnect();
     }
   }

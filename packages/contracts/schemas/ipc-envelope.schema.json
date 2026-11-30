@@ -28,7 +28,15 @@
             "COMMAND_NOT_ALLOWED",
             "PROTOCOL_ERROR",
             "REQUEST_TIMEOUT",
-            "INTERNAL_ERROR"
+            "INTERNAL_ERROR",
+            "OBS_NOT_CONNECTED",
+            "PERMISSION_DENIED",
+            "TARGET_NOT_FOUND",
+            "TARGET_UNAVAILABLE",
+            "CONFLICT_STATE",
+            "STATE_VERIFICATION_FAILED",
+            "EXECUTION_CANCELLED",
+            "UNSUPPORTED_OPERATION"
           ]
         },
         "message": { "type": "string", "maxLength": 512 },

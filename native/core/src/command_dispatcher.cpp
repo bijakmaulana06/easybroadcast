@@ -86,8 +86,10 @@ std::string CommandDispatcher::dispatch(const std::string& envelopeJson) const {
     jsoncons::json result;
     try {
         result = it->second(env["payload"]);
-    } catch (const std::exception&) {
-        return protocol::makeErrorEnvelope(command, "INTERNAL_ERROR", "handler failed", false, correlation, now);
+    } catch (const CommandException& ce) {
+        return protocol::makeErrorEnvelope(command, ce.code(), ce.what(), ce.retryable(), correlation, now);
+    } catch (const std::exception& e) {
+        return protocol::makeErrorEnvelope(command, "INTERNAL_ERROR", e.what(), false, correlation, now);
     }
 
     // Never emit a response that violates its own contract.

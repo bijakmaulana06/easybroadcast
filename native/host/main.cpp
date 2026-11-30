@@ -17,6 +17,8 @@
 
 #include <jsoncons/json.hpp>
 
+#include "clock.hpp"
+#include "mock_production_backend.hpp"
 #include "win32/named_pipe_server.hpp"
 
 namespace {
@@ -41,6 +43,7 @@ int main(int argc, char** argv) {
     eb::win32::NamedPipeServerConfig cfg;
     cfg.mode = "standalone-host";
     long long durationMs = -1;
+    bool failStreamStart = false;
 
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -59,6 +62,8 @@ int main(int argc, char** argv) {
             cfg.pipeSuffix = next();
         } else if (a == "--duration-ms") {
             durationMs = std::atoll(next().c_str());
+        } else if (a == "--fail-stream-start") {
+            failStreamStart = true;
         } else {
             std::cerr << "unknown argument: " << a << "\n";
             return 2;
@@ -72,7 +77,18 @@ int main(int argc, char** argv) {
 
     SetConsoleCtrlHandler(onConsoleEvent, TRUE);
 
+    eb::InMemoryProductionBackend backend;
+    backend.setSimulateStreamStartFailure(failStreamStart);
+    cfg.productionBackend = &backend;
+
     eb::win32::NamedPipeServer server(cfg);
+    backend.setEventSink([&server](const std::string& eventType, const jsoncons::json& data) {
+        jsoncons::json ev(jsoncons::json_object_arg);
+        ev["eventType"] = eventType;
+        ev["occurredAtMs"] = eb::systemNowMs();
+        ev["data"] = data;
+        server.publishEvent("obs.event", ev.to_string());
+    });
     const eb::TransportResult r = server.start();
     if (!r.ok) {
         std::cerr << "start failed: " << r.error << "\n";

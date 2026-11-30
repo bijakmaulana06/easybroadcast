@@ -14,11 +14,14 @@
   ],
   "scripts": {
     "build": "tsc -b packages/contracts services/companion",
+    "ctl": "node services/companion/dist/cli.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:e2e": "node scripts/verify-e2e-ipc.mjs"
+    "test:e2e": "node scripts/verify-e2e-ipc.mjs",
+    "test:e2e:phase1": "node scripts/verify-phase1-e2e.mjs",
+    "test:obs:phase1": "node scripts/verify-phase1-obs-runtime.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

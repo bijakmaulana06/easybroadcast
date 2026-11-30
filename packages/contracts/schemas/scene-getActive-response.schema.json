@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/scene-getActive-response.schema.json",
+  "title": "SceneGetActiveResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "uuid", "itemCount", "transitionName", "transitionDurationMs"],
+  "properties": {
+    "name": { "type": ["string", "null"], "maxLength": 256 },
+    "uuid": { "type": ["string", "null"], "maxLength": 64 },
+    "itemCount": { "type": "integer", "minimum": 0 },
+    "transitionName": { "type": ["string", "null"], "maxLength": 256 },
+    "transitionDurationMs": { "type": ["integer", "null"], "minimum": 0 }
+  }
+}

@@ -25,8 +25,33 @@ inline constexpr std::size_t kReplayCacheMaxEntries = 1024;
 inline constexpr std::int64_t kReplayCacheTtlMs = 60'000;
 
 /// Commands accepted after authentication. Anything else -> COMMAND_NOT_ALLOWED.
-inline constexpr std::array<std::string_view, 3> kAllowlistedCommands = {
-    "system.ping", "system.getStatus", "obs.getPluginStatus"};
+inline constexpr std::array<std::string_view, 25> kAllowlistedCommands = {
+    "system.ping",
+    "system.getStatus",
+    "obs.getPluginStatus",
+    "scene.list",
+    "scene.getActive",
+    "scene.switch",
+    "source.list",
+    "source.getInfo",
+    "source.listForScene",
+    "source.getVisibility",
+    "source.setVisibility",
+    "audio.listSources",
+    "audio.getSource",
+    "audio.setVolume",
+    "audio.setMute",
+    "audio.listDevices",
+    "output.getStatus",
+    "output.startStreaming",
+    "output.stopStreaming",
+    "output.startRecording",
+    "output.stopRecording",
+    "output.startVirtualCam",
+    "output.stopVirtualCam",
+    "device.list",
+    "system.getTelemetry",
+};
 
 bool isAllowlisted(std::string_view command);
 

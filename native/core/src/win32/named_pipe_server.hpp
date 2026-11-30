@@ -6,6 +6,7 @@
 
 #include "../clock.hpp"
 #include "../command_dispatcher.hpp"
+#include "../production_backend.hpp"
 #include "../transport.hpp"
 
 namespace eb::win32 {
@@ -16,6 +17,7 @@ struct NamedPipeServerConfig {
     std::string pipeSuffix;            ///< Optional [A-Za-z0-9_.-]{1,64}; isolates test instances.
     std::string mode = "standalone-host";  ///< "standalone-host" | "obs-plugin"
     std::function<ObsStatus()> obsStatusProvider;  ///< Optional. ipcClientsConnected is filled in.
+    IProductionBackend* productionBackend = nullptr;  ///< Optional Phase 1 backend (non-owning; must outlive server).
     TransportLimits limits;
     Clock clock = systemNowMs;
     std::function<void(const std::string&)> log;  ///< Optional diagnostic sink.
@@ -45,6 +47,10 @@ public:
     std::string pipeName() const;
     std::filesystem::path tokenPath() const;
     int authenticatedSessions() const;
+
+    /// Queues a server-initiated event (e.g. "obs.event") for the active authenticated client.
+    /// Non-blocking; drops oldest if bounded queue is full or no authenticated session is active.
+    void publishEvent(const std::string& command, const std::string& payloadJson);
 
     /// Pipe name for the current user (+ optional suffix). Exposed for tests/tools.
     static std::string computePipeName(const std::string& suffix);

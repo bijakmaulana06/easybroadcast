@@ -225,6 +225,66 @@
       "schema": "ipc-envelope",
       "file": "invalid/envelope-timestamp-fractional.json",
       "valid": false
+    },
+    {
+      "schema": "scene-switch-request",
+      "file": "valid/scene-switch-by-name.json",
+      "valid": true
+    },
+    {
+      "schema": "scene-switch-request",
+      "file": "invalid/scene-switch-empty.json",
+      "valid": false
+    },
+    {
+      "schema": "scene-switch-request",
+      "file": "invalid/scene-switch-extra.json",
+      "valid": false
+    },
+    {
+      "schema": "source-setVisibility-request",
+      "file": "valid/source-set-visibility.json",
+      "valid": true
+    },
+    {
+      "schema": "source-setVisibility-request",
+      "file": "invalid/source-set-visibility-no-target.json",
+      "valid": false
+    },
+    {
+      "schema": "audio-setVolume-request",
+      "file": "valid/audio-set-volume-db.json",
+      "valid": true
+    },
+    {
+      "schema": "audio-setVolume-request",
+      "file": "invalid/audio-set-volume-out-of-range.json",
+      "valid": false
+    },
+    {
+      "schema": "audio-setMute-request",
+      "file": "valid/audio-set-mute.json",
+      "valid": true
+    },
+    {
+      "schema": "obs-event",
+      "file": "valid/obs-event-scene-changed.json",
+      "valid": true
+    },
+    {
+      "schema": "obs-event",
+      "file": "invalid/obs-event-unknown-type.json",
+      "valid": false
+    },
+    {
+      "schema": "command-record",
+      "file": "valid/command-record-succeeded.json",
+      "valid": true
+    },
+    {
+      "schema": "command-record",
+      "file": "invalid/command-record-bad-stage.json",
+      "valid": false
     }
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/source-setVisibility-request.schema.json",
+  "title": "SourceSetVisibilityRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sceneName", "visible"],
+  "minProperties": 3,
+  "properties": {
+    "sceneName": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "sourceName": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "sceneItemId": { "type": "integer", "minimum": 0 },
+    "visible": { "type": "boolean" }
+  }
+}

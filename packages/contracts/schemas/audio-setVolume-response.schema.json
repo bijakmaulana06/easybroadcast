@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://easybroadcast.dev/schemas/audio-setVolume-response.schema.json",
+  "title": "AudioSetVolumeResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "uuid", "volumeMul", "volumeDb", "verified"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "uuid": { "type": "string", "maxLength": 64 },
+    "volumeMul": { "type": "number", "minimum": 0, "maximum": 1 },
+    "volumeDb": { "type": "number", "minimum": -100, "maximum": 0 },
+    "verified": { "const": true }
+  }
+}

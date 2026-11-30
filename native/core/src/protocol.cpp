@@ -16,15 +16,34 @@ bool isAllowlisted(std::string_view command) {
 }
 
 CommandSchemas schemasFor(std::string_view command) {
-    if (command == "system.ping") {
-        return {"system-ping-request", "system-ping-response"};
+    if (command == "system.ping") return {"system-ping-request", "system-ping-response"};
+    if (command == "system.getStatus") return {"empty-request", "system-getStatus-response"};
+    if (command == "obs.getPluginStatus") return {"empty-request", "obs-getPluginStatus-response"};
+    if (command == "scene.list") return {"empty-request", "scene-list-response"};
+    if (command == "scene.getActive") return {"empty-request", "scene-getActive-response"};
+    if (command == "scene.switch") return {"scene-switch-request", "scene-switch-response"};
+    if (command == "source.list") return {"empty-request", "source-list-response"};
+    if (command == "source.getInfo") return {"source-target-request", "source-getInfo-response"};
+    if (command == "source.listForScene") return {"source-listForScene-request", "source-listForScene-response"};
+    if (command == "source.getVisibility") return {"source-getVisibility-request", "source-getVisibility-response"};
+    if (command == "source.setVisibility") return {"source-setVisibility-request", "source-setVisibility-response"};
+    if (command == "audio.listSources") return {"empty-request", "audio-listSources-response"};
+    if (command == "audio.getSource") return {"source-target-request", "audio-source-info"};
+    if (command == "audio.setVolume") return {"audio-setVolume-request", "audio-setVolume-response"};
+    if (command == "audio.setMute") return {"audio-setMute-request", "audio-setMute-response"};
+    if (command == "audio.listDevices") return {"empty-request", "audio-listDevices-response"};
+    if (command == "output.getStatus") return {"empty-request", "output-getStatus-response"};
+    if (command == "output.startStreaming" || command == "output.stopStreaming") {
+        return {"empty-request", "output-streaming-change-response"};
     }
-    if (command == "system.getStatus") {
-        return {"empty-request", "system-getStatus-response"};
+    if (command == "output.startRecording" || command == "output.stopRecording") {
+        return {"empty-request", "output-recording-change-response"};
     }
-    if (command == "obs.getPluginStatus") {
-        return {"empty-request", "obs-getPluginStatus-response"};
+    if (command == "output.startVirtualCam" || command == "output.stopVirtualCam") {
+        return {"empty-request", "output-virtualCam-change-response"};
     }
+    if (command == "device.list") return {"empty-request", "device-list-response"};
+    if (command == "system.getTelemetry") return {"empty-request", "system-getTelemetry-response"};
     return {nullptr, nullptr};
 }
 

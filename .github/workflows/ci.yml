@@ -1,4 +1,4 @@
-name: Phase 0 CI
+name: CI
 
 on:
   push:
@@ -55,6 +55,9 @@ jobs:
 
       - name: Run live Native-Companion E2E and security attack suite
         run: npm run test:e2e
+
+      - name: Run Phase 1 Production Command Engine E2E suite
+        run: npm run test:e2e:phase1
 
   linux-x64-protocol-only:
     # Explicitly scoped to TS & C++20 protocol/crypto/schema-fixture portability ONLY.
