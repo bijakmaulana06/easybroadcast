@@ -38,6 +38,12 @@ struct SessionSecret {
     Bytes32 secret{};
 };
 
+struct ServerSessionHooks {
+    /// Reserve the single authenticated-session slot. Returning false -> CONNECTION_LIMIT_EXCEEDED.
+    std::function<bool()> tryAcquireSlot = [] { return true; };
+    std::function<void()> releaseSlot = [] {};
+};
+
 /// Server side of one connection: 4-step mutual HMAC handshake, then signed/sequenced frames.
 /// Pure logic (no I/O): the transport feeds decoded frame payloads and writes returned payloads.
 class ServerSession {
@@ -50,14 +56,12 @@ public:
         std::string failureCode;               ///< Set when the session failed (for logs/tests).
     };
 
-    struct Hooks {
-        /// Reserve the single authenticated-session slot. Returning false -> CONNECTION_LIMIT_EXCEEDED.
-        std::function<bool()> tryAcquireSlot = [] { return true; };
-        std::function<void()> releaseSlot = [] {};
-    };
+    using Hooks = ServerSessionHooks;
 
     ServerSession(const SessionSecret& secret, NonceReplayCache& replayCache, const ContractValidator& validator,
-                  const CommandDispatcher& dispatcher, Clock clock, Hooks hooks = Hooks{});
+                  const CommandDispatcher& dispatcher, Clock clock);
+    ServerSession(const SessionSecret& secret, NonceReplayCache& replayCache, const ContractValidator& validator,
+                  const CommandDispatcher& dispatcher, Clock clock, Hooks hooks);
     ~ServerSession();
     ServerSession(const ServerSession&) = delete;
     ServerSession& operator=(const ServerSession&) = delete;

@@ -111,11 +111,13 @@ $prefixPaths = @(
     (Join-Path $obsDepsDir "obs-deps-qt6-$depsVersion-x64")
 ) -join ';'
 
+$compatFile = (Join-Path $PSScriptRoot 'obs-sdk-compat.cmake') -replace '\\', '/'
 Write-Host "[setup-obs-sdk] Configuring OBS Studio $obsVersion (generator: $vsGenerator)..."
 $cfgCmd = "cmake -Wno-dev -S `"$srcDir`" -B `"$buildDir`" -G `"$vsGenerator`" -A x64 " +
           "-DOBS_CMAKE_VERSION:STRING=3.0.0 -DOBS_VERSION_OVERRIDE:STRING=$obsVersion " +
           "-DENABLE_PLUGINS:BOOL=OFF -DENABLE_FRONTEND:BOOL=OFF -DENABLE_UI:BOOL=OFF " +
           "-DENABLE_SCRIPTING:BOOL=OFF -DENABLE_BROWSER:BOOL=OFF " +
+          "`"-DCMAKE_PROJECT_obs-studio_INCLUDE=$compatFile`" " +
           "`"-DCMAKE_PREFIX_PATH=$prefixPaths`""
 $rc = Invoke-VsCommand -CommandLine $cfgCmd -WorkingDirectory $srcDir -TimeoutSeconds 900
 if ($rc -ne 0) { throw "OBS CMake configure failed (exit $rc)" }

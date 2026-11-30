@@ -83,6 +83,10 @@ bool skewOk(std::int64_t now, std::int64_t ts) {
 }  // namespace
 
 ServerSession::ServerSession(const SessionSecret& secret, NonceReplayCache& replayCache,
+                             const ContractValidator& validator, const CommandDispatcher& dispatcher, Clock clock)
+    : ServerSession(secret, replayCache, validator, dispatcher, std::move(clock), Hooks{}) {}
+
+ServerSession::ServerSession(const SessionSecret& secret, NonceReplayCache& replayCache,
                              const ContractValidator& validator, const CommandDispatcher& dispatcher, Clock clock,
                              Hooks hooks)
     : secret_(secret),
